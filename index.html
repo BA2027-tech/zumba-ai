@@ -3,28 +3,70 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Zumba Choreographer — Multi-Song & 30+ Min Sessions</title>
+  <title>ZumbaAI Choreographer — Live Movement Guide</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    @keyframes pulse-beat {
-      0%, 100% { transform: scale(1); opacity: 0.9; }
-      50% { transform: scale(1.25); opacity: 1; }
+    @keyframes glow-pulse {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(236,72,153,0.85)) drop-shadow(0 0 18px rgba(249,115,22,0.45)); }
+      50% { filter: drop-shadow(0 0 14px rgba(236,72,153,1)) drop-shadow(0 0 26px rgba(249,115,22,0.75)); }
     }
-    .beat-dot {
-      animation: pulse-beat var(--beat-duration, 0.5s) ease-in-out infinite;
+    .neon-dancer {
+      animation: glow-pulse var(--beat-duration, 0.5s) ease-in-out infinite;
     }
+
+    /* Movement animations synced to --beat-duration */
+    @keyframes anim-bounce {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(10px) scaleY(0.95); }
+    }
+    @keyframes anim-step-touch {
+      0%, 100% { transform: translateX(-20px) translateY(0px); }
+      25% { transform: translateX(0px) translateY(-8px); }
+      50% { transform: translateX(20px) translateY(0px); }
+      75% { transform: translateX(0px) translateY(-8px); }
+    }
+    @keyframes anim-squat {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(18px) scaleY(0.86); }
+    }
+    @keyframes anim-twist {
+      0%, 100% { transform: rotate(-7deg) translateY(0px); }
+      50% { transform: rotate(7deg) translateY(-4px); }
+    }
+    @keyframes anim-arms-up {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-10px) scale(1.04); }
+    }
+    @keyframes anim-stretch {
+      0%, 100% { transform: rotate(-5deg) scale(1); }
+      50% { transform: rotate(5deg) scale(1.03); }
+    }
+
+    .move-bounce { animation: anim-bounce var(--beat-duration, 0.5s) ease-in-out infinite; }
+    .move-step_touch { animation: anim-step-touch calc(var(--beat-duration, 0.5s) * 2) ease-in-out infinite; }
+    .move-grapevine { animation: anim-step-touch calc(var(--beat-duration, 0.5s) * 2) ease-in-out infinite; }
+    .move-squat { animation: anim-squat calc(var(--beat-duration, 0.5s) * 2) ease-in-out infinite; }
+    .move-twist { animation: anim-twist calc(var(--beat-duration, 0.5s) * 2) ease-in-out infinite; }
+    .move-arms_up { animation: anim-arms-up var(--beat-duration, 0.5s) ease-in-out infinite; }
+    .move-stretch { animation: anim-stretch calc(var(--beat-duration, 0.5s) * 4) ease-in-out infinite; }
+    .move-paused { animation-play-state: paused !important; }
+
+    .arm-l-bounce { transform-origin: 85px 95px; animation: arm-wave-l var(--beat-duration, 0.5s) ease-in-out infinite; }
+    .arm-r-bounce { transform-origin: 115px 95px; animation: arm-wave-r var(--beat-duration, 0.5s) ease-in-out infinite; }
+    @keyframes arm-wave-l { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+    @keyframes arm-wave-r { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(-18deg); } }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
-  <div class="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
-    
+  <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
+
     <!-- Header -->
     <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
       <div>
         <h1 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-300 bg-clip-text text-transparent">
           ZumbaAI Choreographer
         </h1>
-        <p class="text-sm text-slate-400">Single song, Spotify/YouTube playlist, or a full 30+ minute multi-song session.</p>
+        <p class="text-sm text-slate-400">Your music + live animated movement guide synced to the beat.</p>
       </div>
       <div class="flex items-center gap-2">
         <input id="apiKeyInput" type="password" placeholder="Gemini API Key (saved locally)"
@@ -40,7 +82,7 @@
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
         <div class="md:col-span-6 space-y-1">
           <label class="text-xs text-slate-400">Paste YouTube/Spotify link (song, playlist, or mix) — or one link per line</label>
-          <textarea id="songUrlInput" rows="2" placeholder="Paste a Spotify playlist, YouTube playlist/mix, or multiple song links (one per line)..."
+          <textarea id="songUrlInput" rows="2" placeholder="Paste a Spotify playlist, YouTube playlist/mix, or multiple song links..."
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-pink-500 resize-none"></textarea>
         </div>
 
@@ -84,8 +126,8 @@
 
     <!-- Main Workspace -->
     <main id="workspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-      
-      <!-- Left: Embedded Player + Song Info -->
+
+      <!-- Left: Embedded Player + Workout Clock -->
       <div class="lg:col-span-5 space-y-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
           <div id="embedContainer" class="aspect-video bg-black flex items-center justify-center text-slate-500 text-sm">
@@ -98,7 +140,6 @@
               <span id="moodBadge" class="bg-orange-500/20 text-orange-300 px-2.5 py-1 rounded-full font-medium">Mood</span>
               <span id="energyBadge" class="bg-yellow-500/20 text-yellow-300 px-2.5 py-1 rounded-full font-medium">Energy</span>
             </div>
-            <!-- Queue switcher when user pastes multiple individual links -->
             <div id="queueControls" class="hidden flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
               <button onclick="switchTrack(-1)" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg">Prev Track</button>
               <span id="trackCounter" class="text-slate-400">Track 1 / 1</span>
@@ -107,345 +148,39 @@
           </div>
         </div>
 
-        <!-- Timer Controls -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div id="beatDot" class="w-4 h-4 rounded-full bg-pink-500 beat-dot"></div>
+        <!-- Clock Card -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
             <div>
-              <div class="text-xs text-slate-400">Workout Clock</div>
-              <div id="clockDisplay" class="text-2xl font-mono font-bold">00:00</div>
+              <div class="text-xs text-slate-400 uppercase tracking-wide">Workout Clock</div>
+              <div id="clockDisplay" class="text-4xl font-mono font-bold text-white">00:00</div>
+            </div>
+            <div class="flex gap-2">
+              <button id="playTimerBtn" onclick="toggleTimer()" class="bg-emerald-600 hover:bg-emerald-500 px-5 py-2.5 rounded-xl text-sm font-semibold">
+                Start
+              </button>
+              <button onclick="resetTimer()" class="bg-slate-800 hover:bg-slate-700 px-3.5 py-2.5 rounded-xl text-sm">
+                Reset
+              </button>
             </div>
           </div>
-          <div class="flex gap-2">
-            <button id="playTimerBtn" onclick="toggleTimer()" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg text-sm font-semibold">
-              Start
-            </button>
-            <button onclick="resetTimer()" class="bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg text-sm">
-              Reset
-            </button>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs text-slate-400">
+              <span>Session Progress</span>
+              <span id="sessionPct">0%</span>
+            </div>
+            <div class="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden">
+              <div id="sessionProgress" class="bg-gradient-to-r from-pink-500 to-orange-400 h-full w-0 transition-all duration-500"></div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Right: Live Move Board -->
+      <!-- Right: Live Animated Dancer + Beat Counter + Move Cue -->
       <div class="lg:col-span-7 space-y-4">
-        
-        <!-- Active Move Spotlight -->
-        <div class="bg-gradient-to-br from-slate-900 to-slate-800 border-2 border-pink-500/60 rounded-2xl p-5 space-y-3 shadow-lg">
+
+        <!-- Live Movement Guide Card -->
+        <div class="bg-slate-900 border border-pink-500/40 rounded-2xl p-5 space-y-4 shadow-xl">
           <div class="flex items-center justify-between text-xs uppercase tracking-wider">
-            <span id="currentSection" class="text-pink-400 font-bold">Ready</span>
-            <span id="currentIntensity" class="px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-200">--</span>
-          </div>
-          <h3 id="currentMoveName" class="text-2xl sm:text-3xl font-extrabold text-white">Hit Start when the music begins</h3>
-          <p id="currentCue" class="text-slate-300 text-sm sm:text-base">Press play on the track/playlist and tap Start on the clock to sync your cues.</p>
-          <div class="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
-            <div id="moveProgress" class="bg-pink-500 h-full w-0 transition-all duration-300"></div>
-          </div>
-          <div class="flex justify-between text-xs text-slate-400 pt-1">
-            <span id="currentCount">-- count</span>
-            <span id="nextMovePreview">Next: --</span>
-          </div>
-        </div>
-
-        <!-- Full Routine List -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 max-h-96 overflow-y-auto" id="routineList">
-        </div>
-      </div>
-    </main>
-
-  </div>
-
-  <script>
-    let routine = [];
-    let mediaQueue = [];
-    let currentTrackIdx = 0;
-    let timerInterval = null;
-    let elapsedSec = 0;
-    let isRunning = false;
-
-    window.addEventListener('DOMContentLoaded', () => {
-      const savedKey = localStorage.getItem('zumba_gemini_key');
-      if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
-    });
-
-    function saveApiKey() {
-      const key = document.getElementById('apiKeyInput').value.trim();
-      localStorage.setItem('zumba_gemini_key', key);
-      setStatus('API key saved in your browser.', 'text-emerald-400');
-    }
-
-    function setStatus(msg, color = 'text-slate-400') {
-      const el = document.getElementById('statusText');
-      el.className = `text-xs ${color}`;
-      el.textContent = msg;
-    }
-
-    function parseMediaUrl(url) {
-      // YouTube playlist
-      const ytListMatch = url.match(/[?&]list=([a-zA-Z0-9_-]+)/);
-      if (url.includes('youtube.com/playlist') && ytListMatch) {
-        return { type: 'youtube_playlist', id: ytListMatch[1], url };
-      }
-
-      // YouTube single video (or video inside playlist)
-      const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
-      if (ytMatch) {
-        return {
-          type: ytListMatch ? 'youtube_video_with_list' : 'youtube',
-          id: ytMatch[1],
-          listId: ytListMatch ? ytListMatch[1] : null,
-          url
-        };
-      }
-
-      // Spotify playlist or album
-      const spListMatch = url.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album)\/([a-zA-Z0-9]+)/);
-      if (spListMatch) return { type: `spotify_${spListMatch[1]}`, id: spListMatch[2], url };
-
-      // Spotify single track
-      const spMatch = url.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([a-zA-Z0-9]+)/);
-      if (spMatch) return { type: 'spotify', id: spMatch[1], url };
-
-      return null;
-    }
-
-    async function fetchTrackTitle(media) {
-      try {
-        const oembed = media.type.startsWith('youtube')
-          ? `https://www.youtube.com/oembed?url=${encodeURIComponent(media.url)}&format=json`
-          : `https://open.spotify.com/oembed?url=${encodeURIComponent(media.url)}`;
-        const res = await fetch(oembed);
-        if (!res.ok) throw new Error('oEmbed lookup failed');
-        const data = await res.json();
-        return data.title || 'Selected Track / Playlist';
-      } catch {
-        return media.type.includes('playlist') ? 'Selected Playlist' : 'Selected Track';
-      }
-    }
-
-    function renderEmbed(media) {
-      const box = document.getElementById('embedContainer');
-      if (media.type === 'youtube_playlist') {
-        box.className = 'aspect-video bg-black';
-        box.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/videoseries?list=${media.id}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
-      } else if (media.type === 'youtube_video_with_list') {
-        box.className = 'aspect-video bg-black';
-        box.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${media.id}?list=${media.listId}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
-      } else if (media.type === 'youtube') {
-        box.className = 'aspect-video bg-black';
-        box.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${media.id}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
-      } else if (media.type === 'spotify_playlist') {
-        box.className = 'bg-black p-2';
-        box.innerHTML = `<iframe class="w-full h-[352px] rounded-xl" src="https://open.spotify.com/embed/playlist/${media.id}" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
-      } else if (media.type === 'spotify_album') {
-        box.className = 'bg-black p-2';
-        box.innerHTML = `<iframe class="w-full h-[352px] rounded-xl" src="https://open.spotify.com/embed/album/${media.id}" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
-      } else {
-        box.className = 'bg-black p-2';
-        box.innerHTML = `<iframe class="w-full h-[152px] rounded-xl" src="https://open.spotify.com/embed/track/${media.id}" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
-      }
-    }
-
-    function switchTrack(delta) {
-      if (!mediaQueue.length) return;
-      currentTrackIdx = (currentTrackIdx + delta + mediaQueue.length) % mediaQueue.length;
-      renderEmbed(mediaQueue[currentTrackIdx]);
-      document.getElementById('trackCounter').textContent = `Track ${currentTrackIdx + 1} / ${mediaQueue.length}`;
-    }
-
-    async function generateRoutine(isReroll = false) {
-      const apiKey = document.getElementById('apiKeyInput').value.trim();
-      const rawLines = document.getElementById('songUrlInput').value
-        .split('\n')
-        .map(s => s.trim())
-        .filter(Boolean);
-      const style = document.getElementById('styleSelect').value;
-      const durationChoice = document.getElementById('durationSelect').value;
-
-      if (!apiKey) return setStatus('Please enter and save your free Gemini API key first.', 'text-rose-400');
-
-      mediaQueue = rawLines.map(parseMediaUrl).filter(Boolean);
-      if (!mediaQueue.length) {
-        return setStatus('Please paste at least one valid YouTube or Spotify song/playlist link.', 'text-rose-400');
-      }
-
-      setStatus('Reading links and building your Zumba session...', 'text-yellow-300');
-      document.getElementById('generateBtn').disabled = true;
-
-      currentTrackIdx = 0;
-      const titles = await Promise.all(mediaQueue.map(fetchTrackTitle));
-      renderEmbed(mediaQueue[0]);
-
-      const queueControls = document.getElementById('queueControls');
-      if (mediaQueue.length > 1) {
-        queueControls.classList.remove('hidden');
-        document.getElementById('trackCounter').textContent = `Track 1 / ${mediaQueue.length}`;
-      } else {
-        queueControls.classList.add('hidden');
-      }
-
-      const displayTitle = titles.length === 1 ? titles[0] : `${titles.length}-Track Custom Session`;
-      document.getElementById('songTitle').textContent = displayTitle;
-
-      const isLongSession = durationChoice !== 'auto';
-      const targetMinutes = isLongSession ? Number(durationChoice) : 3.5;
-      const targetSeconds = Math.round(targetMinutes * 60);
-      const intervalHint = isLongSession ? '60-to-90-second' : '30-to-40-second';
-
-      const prompt = `You are a certified Zumba choreographer.
-Music / Playlist Source(s): ${titles.map((t, i) => `${i + 1}. "${t}"`).join(', ')}
-Requested Style: "${style}"
-Target Total Duration: ${targetMinutes} minutes (${targetSeconds} seconds)
-${isReroll ? 'Generate a FRESH variation of moves different from standard defaults.' : ''}
-
-Estimate an overall average BPM, mood, and energy (1-5).
-Create a complete, continuous Zumba workout covering 0 seconds to ${targetSeconds} seconds, broken into ${intervalHint} blocks so the JSON stays concise and easy to follow.
-Structure the arc with:
-- Warm-Up (first ~10% of session)
-- Cardio Build / Grooves (~25%)
-- High-Energy Peaks & Dance Intervals (~45%)
-- Active Recovery (~10%)
-- Cool-Down & Stretch (final ~10%)
-
-Return ONLY valid JSON with this exact schema:
-{
-  "bpm": 124,
-  "mood": "Energetic",
-  "energy": 4,
-  "moves": [
-    {
-      "start_sec": 0,
-      "end_sec": 60,
-      "section": "Warm-Up",
-      "move_name": "Step Touch + Shoulder Rolls",
-      "cue": "Keep knees soft and warm up your shoulders on every beat.",
-      "intensity": "Low",
-      "beats_per_cycle": "8-count"
-    }
-  ]
-}`;
-
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: 'application/json' }
-            })
-          }
-        );
-
-        const data = await res.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawText) throw new Error(data?.error?.message || 'Empty response from Gemini API.');
-
-        const parsed = JSON.parse(rawText);
-        routine = parsed.moves || [];
-
-        document.getElementById('bpmBadge').textContent = `${parsed.bpm || 120} BPM avg`;
-        document.getElementById('moodBadge').textContent = parsed.mood || style;
-        document.getElementById('energyBadge').textContent = `Energy ${parsed.energy || 4}/5`;
-
-        const beatDuration = 60 / (parsed.bpm || 120);
-        document.getElementById('beatDot').style.setProperty('--beat-duration', `${beatDuration.toFixed(2)}s`);
-
-        document.getElementById('workspace').classList.remove('hidden');
-        document.getElementById('rerollBtn').classList.remove('hidden');
-        resetTimer();
-        renderRoutineList();
-        updateActiveMove();
-        setStatus(`Session ready (${targetMinutes} min)! Press play on the music and Start on the clock.`, 'text-emerald-400');
-      } catch (err) {
-        setStatus(`Error: ${err.message}`, 'text-rose-400');
-      } finally {
-        document.getElementById('generateBtn').disabled = false;
-      }
-    }
-
-    function formatTime(sec) {
-      const m = Math.floor(sec / 60).toString().padStart(2, '0');
-      const s = Math.floor(sec % 60).toString().padStart(2, '0');
-      return `${m}:${s}`;
-    }
-
-    function renderRoutineList() {
-      const list = document.getElementById('routineList');
-      list.innerHTML = routine.map((m, idx) => `
-        <div id="move-row-${idx}" onclick="jumpTo(${m.start_sec})"
-          class="p-3 rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-800 cursor-pointer flex items-center justify-between transition">
-          <div>
-            <div class="text-xs text-slate-400">${formatTime(m.start_sec)} – ${formatTime(m.end_sec)} • ${m.section}</div>
-            <div class="font-semibold text-sm">${m.move_name}</div>
-          </div>
-          <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${m.intensity}</span>
-        </div>
-      `).join('');
-    }
-
-    function jumpTo(sec) {
-      elapsedSec = sec;
-      document.getElementById('clockDisplay').textContent = formatTime(elapsedSec);
-      updateActiveMove();
-    }
-
-    function toggleTimer() {
-      const btn = document.getElementById('playTimerBtn');
-      if (isRunning) {
-        clearInterval(timerInterval);
-        isRunning = false;
-        btn.textContent = 'Resume';
-        btn.className = 'bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg text-sm font-semibold';
-      } else {
-        isRunning = true;
-        btn.textContent = 'Pause';
-        btn.className = 'bg-amber-600 hover:bg-amber-500 px-4 py-2 rounded-lg text-sm font-semibold';
-        timerInterval = setInterval(() => {
-          elapsedSec += 1;
-          document.getElementById('clockDisplay').textContent = formatTime(elapsedSec);
-          updateActiveMove();
-        }, 1000);
-      }
-    }
-
-    function resetTimer() {
-      clearInterval(timerInterval);
-      isRunning = false;
-      elapsedSec = 0;
-      document.getElementById('clockDisplay').textContent = '00:00';
-      document.getElementById('playTimerBtn').textContent = 'Start';
-      document.getElementById('playTimerBtn').className = 'bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg text-sm font-semibold';
-      updateActiveMove();
-    }
-
-    function updateActiveMove() {
-      if (!routine.length) return;
-      const idx = routine.findIndex(m => elapsedSec >= m.start_sec && elapsedSec < m.end_sec);
-      const activeIdx = idx === -1 ? routine.length - 1 : idx;
-      const curr = routine[activeIdx];
-      const next = routine[activeIdx + 1];
-
-      document.getElementById('currentSection').textContent = curr.section;
-      document.getElementById('currentIntensity').textContent = `${curr.intensity} Intensity`;
-      document.getElementById('currentMoveName').textContent = curr.move_name;
-      document.getElementById('currentCue').textContent = curr.cue;
-      document.getElementById('currentCount').textContent = curr.beats_per_cycle || '8-count';
-      document.getElementById('nextMovePreview').textContent = next ? `Next: ${next.move_name}` : 'Finish strong!';
-
-      const span = Math.max(1, curr.end_sec - curr.start_sec);
-      const pct = Math.min(100, Math.max(0, ((elapsedSec - curr.start_sec) / span) * 100));
-      document.getElementById('moveProgress').style.width = `${pct}%`;
-
-      routine.forEach((_, i) => {
-        const row = document.getElementById(`move-row-${i}`);
-        if (!row) return;
-        row.className = i === activeIdx
-          ? 'p-3 rounded-xl border border-pink-500 bg-pink-500/15 cursor-pointer flex items-center justify-between transition'
-          : 'p-3 rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-800 cursor-pointer flex items-center justify-between transition';
-      });
-    }
-  </script>
-</body>
-</html>
+            <span class="text-pink-400 font-bold">Live Movement Guide</span>
+            <span id="currentSection" class="text-slate-3
