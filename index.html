@@ -3,184 +3,92 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZumbaAI Choreographer — Live Movement Guide</title>
+  <title>ZumbaAI Choreographer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    @keyframes glow-pulse {
-      0%, 100% { filter: drop-shadow(0 0 8px rgba(236,72,153,0.85)) drop-shadow(0 0 18px rgba(249,115,22,0.45)); }
-      50% { filter: drop-shadow(0 0 14px rgba(236,72,153,1)) drop-shadow(0 0 26px rgba(249,115,22,0.75)); }
-    }
-    .neon-dancer {
-      animation: glow-pulse var(--beat-duration, 0.5s) ease-in-out infinite;
-    }
-
-    /* Movement animations synced to --beat-duration */
-    @keyframes anim-bounce {
-      0%, 100% { transform: translateY(0px) scaleY(1); }
-      50% { transform: translateY(10px) scaleY(0.95); }
-    }
-    @keyframes anim-step-touch {
-      0%, 100% { transform: translateX(-20px) translateY(0px); }
-      25% { transform: translateX(0px) translateY(-8px); }
-      50% { transform: translateX(20px) translateY(0px); }
-      75% { transform: translateX(0px) translateY(-8px); }
-    }
-    @keyframes anim-squat {
-      0%, 100% { transform: translateY(0px) scaleY(1); }
-      50% { transform: translateY(18px) scaleY(0.86); }
-    }
-    @keyframes anim-twist {
-      0%, 100% { transform: rotate(-7deg) translateY(0px); }
-      50% { transform: rotate(7deg) translateY(-4px); }
-    }
-    @keyframes anim-arms-up {
+    @keyframes pulseBounce {
       0%, 100% { transform: translateY(0px) scale(1); }
-      50% { transform: translateY(-10px) scale(1.04); }
+      50% { transform: translateY(10px) scale(0.96); }
     }
-    @keyframes anim-stretch {
-      0%, 100% { transform: rotate(-5deg) scale(1); }
-      50% { transform: rotate(5deg) scale(1.03); }
+    @keyframes stepSide {
+      0%, 100% { transform: translateX(-18px); }
+      50% { transform: translateX(18px); }
     }
-
-    .move-bounce { animation: anim-bounce var(--beat-duration, 0.5s) ease-in-out infinite; }
-    .move-step_touch { animation: anim-step-touch calc(var(--beat-duration, 0.5s) * 2) ease-in-out infinite; }
-    .move-grapevine { animation: anim-step-touch calc(var(--beat-duration, 0.5s) * 2) ease-in-out infinite; }
-    .move-squat { animation: anim-squat calc(var(--beat-duration, 0.5s) * 2) ease-in-out infinite; }
-    .move-twist { animation: anim-twist calc(var(--beat-duration, 0.5s) * 2) ease-in-out infinite; }
-    .move-arms_up { animation: anim-arms-up var(--beat-duration, 0.5s) ease-in-out infinite; }
-    .move-stretch { animation: anim-stretch calc(var(--beat-duration, 0.5s) * 4) ease-in-out infinite; }
-    .move-paused { animation-play-state: paused !important; }
-
-    .arm-l-bounce { transform-origin: 85px 95px; animation: arm-wave-l var(--beat-duration, 0.5s) ease-in-out infinite; }
-    .arm-r-bounce { transform-origin: 115px 95px; animation: arm-wave-r var(--beat-duration, 0.5s) ease-in-out infinite; }
-    @keyframes arm-wave-l { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
-    @keyframes arm-wave-r { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(-18deg); } }
+    @keyframes squatPulse {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(16px) scaleY(0.86); }
+    }
+    @keyframes twistBody {
+      0%, 100% { transform: rotate(-8deg); }
+      50% { transform: rotate(8deg); }
+    }
+    .anim-bounce { animation: pulseBounce var(--beat, 0.5s) ease-in-out infinite; }
+    .anim-step_touch, .anim-grapevine { animation: stepSide calc(var(--beat, 0.5s) * 2) ease-in-out infinite; }
+    .anim-squat { animation: squatPulse calc(var(--beat, 0.5s) * 2) ease-in-out infinite; }
+    .anim-twist, .anim-arms_up, .anim-stretch { animation: twistBody calc(var(--beat, 0.5s) * 2) ease-in-out infinite; }
+    .paused { animation-play-state: paused; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
-  <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
+  <div id="fatalErrorBox" class="hidden bg-rose-950 border-b border-rose-500 text-rose-200 px-4 py-3 text-xs"></div>
 
-    <!-- Header -->
+  <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
     <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-300 bg-clip-text text-transparent">
-          ZumbaAI Choreographer
-        </h1>
-        <p class="text-sm text-slate-400">Your music + live animated movement guide synced to the beat.</p>
+        <h1 class="text-2xl sm:text-3xl font-bold text-pink-400">ZumbaAI Choreographer</h1>
+        <p class="text-sm text-slate-400">Multi-song playlists + live beat &amp; movement guide.</p>
       </div>
       <div class="flex items-center gap-2">
-        <input id="apiKeyInput" type="password" placeholder="Gemini API Key (saved locally)"
-          class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs w-56 focus:outline-none focus:border-pink-500" />
-        <button onclick="saveApiKey()" class="bg-slate-800 hover:bg-slate-700 text-xs font-medium px-3 py-2 rounded-lg transition">
+        <input id="apiKeyInput" type="password" placeholder="Gemini API Key"
+          class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs w-56" />
+        <button id="saveKeyBtn" type="button" class="bg-slate-800 hover:bg-slate-700 text-xs font-medium px-3 py-2 rounded-lg">
           Save
         </button>
       </div>
     </header>
 
-    <!-- Controls Card -->
-    <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
         <div class="md:col-span-6 space-y-1">
-          <label class="text-xs text-slate-400">Paste YouTube/Spotify link (song, playlist, or mix) — or one link per line</label>
-          <textarea id="songUrlInput" rows="2" placeholder="Paste a Spotify playlist, YouTube playlist/mix, or multiple song links..."
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-pink-500 resize-none"></textarea>
+          <label class="text-xs text-slate-400">Spotify/YouTube link(s) — one per line</label>
+          <textarea id="songUrlInput" rows="2" placeholder="https://open.spotify.com/playlist/..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm"></textarea>
         </div>
-
         <div class="md:col-span-3 space-y-1">
           <label class="text-xs text-slate-400">Zumba Style</label>
-          <select id="styleSelect"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-pink-500">
+          <select id="styleSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm">
             <option value="Bollywood Fusion">Bollywood Fusion</option>
-            <option value="Latin / Salsa & Reggaeton">Latin / Salsa & Reggaeton</option>
+            <option value="Latin / Salsa & Reggaeton">Latin / Salsa &amp; Reggaeton</option>
             <option value="High-Energy Cardio Pop">High-Energy Cardio Pop</option>
             <option value="Low-Impact / Slow Flow">Low-Impact / Slow Flow</option>
-            <option value="Hip-Hop & Street Dance">Hip-Hop & Street Dance</option>
-            <option value="Cool-Down & Stretch">Cool-Down & Stretch</option>
+            <option value="Cool-Down & Stretch">Cool-Down &amp; Stretch</option>
           </select>
         </div>
-
         <div class="md:col-span-3 space-y-1">
           <label class="text-xs text-slate-400">Session Length</label>
-          <select id="durationSelect"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-pink-500">
-            <option value="auto">Auto (Single Song ~3–4 min)</option>
-            <option value="15">15 Min Express</option>
+          <select id="durationSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm">
+            <option value="auto">Auto (~3-4 min)</option>
+            <option value="15">15 Min</option>
             <option value="30" selected>30 Min Full Session</option>
-            <option value="45">45 Min Party Session</option>
-            <option value="60">60 Min Power Class</option>
+            <option value="45">45 Min</option>
           </select>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
-        <button id="generateBtn" onclick="generateRoutine()"
-          class="bg-gradient-to-r from-pink-600 to-orange-500 hover:from-pink-500 hover:to-orange-400 text-white font-semibold px-6 py-2.5 rounded-xl text-sm transition cursor-pointer">
+        <button id="generateBtn" type="button" class="bg-pink-600 hover:bg-pink-500 text-white font-semibold px-6 py-2.5 rounded-xl text-sm">
           Generate Session
-        </button>
-        <button id="rerollBtn" onclick="generateRoutine(true)" class="hidden bg-slate-800 hover:bg-slate-700 px-4 py-2.5 rounded-xl text-sm transition">
-          Shuffle New Moves
         </button>
         <span id="statusText" class="text-xs text-slate-400"></span>
       </div>
     </section>
 
-    <!-- Main Workspace -->
     <main id="workspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-      <!-- Left: Embedded Player + Workout Clock -->
       <div class="lg:col-span-5 space-y-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-          <div id="embedContainer" class="aspect-video bg-black flex items-center justify-center text-slate-500 text-sm">
-            Player loads here
-          </div>
+          <div id="embedContainer" class="bg-black min-h-[180px] flex items-center justify-center text-slate-500 text-sm">Player</div>
           <div class="p-4 space-y-2">
-            <h2 id="songTitle" class="font-bold text-lg leading-snug">Session Title</h2>
-            <div class="flex flex-wrap gap-2 text-xs">
-              <span id="bpmBadge" class="bg-pink-500/20 text-pink-300 px-2.5 py-1 rounded-full font-medium">-- BPM</span>
-              <span id="moodBadge" class="bg-orange-500/20 text-orange-300 px-2.5 py-1 rounded-full font-medium">Mood</span>
-              <span id="energyBadge" class="bg-yellow-500/20 text-yellow-300 px-2.5 py-1 rounded-full font-medium">Energy</span>
-            </div>
-            <div id="queueControls" class="hidden flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
-              <button onclick="switchTrack(-1)" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg">Prev Track</button>
-              <span id="trackCounter" class="text-slate-400">Track 1 / 1</span>
-              <button onclick="switchTrack(1)" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg">Next Track</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Clock Card -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="text-xs text-slate-400 uppercase tracking-wide">Workout Clock</div>
-              <div id="clockDisplay" class="text-4xl font-mono font-bold text-white">00:00</div>
-            </div>
-            <div class="flex gap-2">
-              <button id="playTimerBtn" onclick="toggleTimer()" class="bg-emerald-600 hover:bg-emerald-500 px-5 py-2.5 rounded-xl text-sm font-semibold">
-                Start
-              </button>
-              <button onclick="resetTimer()" class="bg-slate-800 hover:bg-slate-700 px-3.5 py-2.5 rounded-xl text-sm">
-                Reset
-              </button>
-            </div>
-          </div>
-          <div class="space-y-1">
-            <div class="flex justify-between text-xs text-slate-400">
-              <span>Session Progress</span>
-              <span id="sessionPct">0%</span>
-            </div>
-            <div class="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden">
-              <div id="sessionProgress" class="bg-gradient-to-r from-pink-500 to-orange-400 h-full w-0 transition-all duration-500"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Right: Live Animated Dancer + Beat Counter + Move Cue -->
-      <div class="lg:col-span-7 space-y-4">
-
-        <!-- Live Movement Guide Card -->
-        <div class="bg-slate-900 border border-pink-500/40 rounded-2xl p-5 space-y-4 shadow-xl">
-          <div class="flex items-center justify-between text-xs uppercase tracking-wider">
-            <span class="text-pink-400 font-bold">Live Movement Guide</span>
-            <span id="currentSection" class="text-slate-3
+            <h2 id="songTitle" class="font-bold text-lg">Session</h2>
+            <div class="flex gap-2 text-xs">
+              <span id="bpmBadge" class="bg-pink-500/20 text-pink-300 px-2.5 py-1 rounded-full">-- BPM</span>
+              <span id="moodBadge" class="bg
