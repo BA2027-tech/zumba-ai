@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Zumba Choreographer</title>
+  <title>AI Zumba Choreographer — Multi-Song & 30+ Min Sessions</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @keyframes pulse-beat {
@@ -24,7 +24,7 @@
         <h1 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-300 bg-clip-text text-transparent">
           ZumbaAI Choreographer
         </h1>
-        <p class="text-sm text-slate-400">Paste a YouTube or Spotify song link, pick your style, get a live routine.</p>
+        <p class="text-sm text-slate-400">Single song, Spotify/YouTube playlist, or a full 30+ minute multi-song session.</p>
       </div>
       <div class="flex items-center gap-2">
         <input id="apiKeyInput" type="password" placeholder="Gemini API Key (saved locally)"
@@ -37,24 +37,43 @@
 
     <!-- Controls Card -->
     <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <input id="songUrlInput" type="url" placeholder="Paste YouTube or Spotify song link..."
-          class="md:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-pink-500" />
-        <select id="styleSelect"
-          class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-pink-500">
-          <option value="Bollywood Fusion">Bollywood Fusion</option>
-          <option value="Latin / Salsa & Reggaeton">Latin / Salsa & Reggaeton</option>
-          <option value="High-Energy Cardio Pop">High-Energy Cardio Pop</option>
-          <option value="Low-Impact / Slow Flow">Low-Impact / Slow Flow</option>
-          <option value="Hip-Hop & Street Dance">Hip-Hop & Street Dance</option>
-          <option value="Cool-Down & Stretch">Cool-Down & Stretch</option>
-        </select>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div class="md:col-span-6 space-y-1">
+          <label class="text-xs text-slate-400">Paste YouTube/Spotify link (song, playlist, or mix) — or one link per line</label>
+          <textarea id="songUrlInput" rows="2" placeholder="Paste a Spotify playlist, YouTube playlist/mix, or multiple song links (one per line)..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-pink-500 resize-none"></textarea>
+        </div>
+
+        <div class="md:col-span-3 space-y-1">
+          <label class="text-xs text-slate-400">Zumba Style</label>
+          <select id="styleSelect"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-pink-500">
+            <option value="Bollywood Fusion">Bollywood Fusion</option>
+            <option value="Latin / Salsa & Reggaeton">Latin / Salsa & Reggaeton</option>
+            <option value="High-Energy Cardio Pop">High-Energy Cardio Pop</option>
+            <option value="Low-Impact / Slow Flow">Low-Impact / Slow Flow</option>
+            <option value="Hip-Hop & Street Dance">Hip-Hop & Street Dance</option>
+            <option value="Cool-Down & Stretch">Cool-Down & Stretch</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-3 space-y-1">
+          <label class="text-xs text-slate-400">Session Length</label>
+          <select id="durationSelect"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-pink-500">
+            <option value="auto">Auto (Single Song ~3–4 min)</option>
+            <option value="15">15 Min Express</option>
+            <option value="30" selected>30 Min Full Session</option>
+            <option value="45">45 Min Party Session</option>
+            <option value="60">60 Min Power Class</option>
+          </select>
+        </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
         <button id="generateBtn" onclick="generateRoutine()"
           class="bg-gradient-to-r from-pink-600 to-orange-500 hover:from-pink-500 hover:to-orange-400 text-white font-semibold px-6 py-2.5 rounded-xl text-sm transition cursor-pointer">
-          Generate Routine
+          Generate Session
         </button>
         <button id="rerollBtn" onclick="generateRoutine(true)" class="hidden bg-slate-800 hover:bg-slate-700 px-4 py-2.5 rounded-xl text-sm transition">
           Shuffle New Moves
@@ -73,11 +92,17 @@
             Player loads here
           </div>
           <div class="p-4 space-y-2">
-            <h2 id="songTitle" class="font-bold text-lg leading-snug">Song Title</h2>
+            <h2 id="songTitle" class="font-bold text-lg leading-snug">Session Title</h2>
             <div class="flex flex-wrap gap-2 text-xs">
               <span id="bpmBadge" class="bg-pink-500/20 text-pink-300 px-2.5 py-1 rounded-full font-medium">-- BPM</span>
               <span id="moodBadge" class="bg-orange-500/20 text-orange-300 px-2.5 py-1 rounded-full font-medium">Mood</span>
               <span id="energyBadge" class="bg-yellow-500/20 text-yellow-300 px-2.5 py-1 rounded-full font-medium">Energy</span>
+            </div>
+            <!-- Queue switcher when user pastes multiple individual links -->
+            <div id="queueControls" class="hidden flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
+              <button onclick="switchTrack(-1)" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg">Prev Track</button>
+              <span id="trackCounter" class="text-slate-400">Track 1 / 1</span>
+              <button onclick="switchTrack(1)" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg">Next Track</button>
             </div>
           </div>
         </div>
@@ -112,7 +137,7 @@
             <span id="currentIntensity" class="px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-200">--</span>
           </div>
           <h3 id="currentMoveName" class="text-2xl sm:text-3xl font-extrabold text-white">Hit Start when the music begins</h3>
-          <p id="currentCue" class="text-slate-300 text-sm sm:text-base">Press play on the track above and tap Start on the clock to sync your cues.</p>
+          <p id="currentCue" class="text-slate-300 text-sm sm:text-base">Press play on the track/playlist and tap Start on the clock to sync your cues.</p>
           <div class="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
             <div id="moveProgress" class="bg-pink-500 h-full w-0 transition-all duration-300"></div>
           </div>
@@ -123,7 +148,7 @@
         </div>
 
         <!-- Full Routine List -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 max-h-80 overflow-y-auto" id="routineList">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 max-h-96 overflow-y-auto" id="routineList">
         </div>
       </div>
     </main>
@@ -132,11 +157,12 @@
 
   <script>
     let routine = [];
+    let mediaQueue = [];
+    let currentTrackIdx = 0;
     let timerInterval = null;
     let elapsedSec = 0;
     let isRunning = false;
 
-    // Load saved key on startup
     window.addEventListener('DOMContentLoaded', () => {
       const savedKey = localStorage.getItem('zumba_gemini_key');
       if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
@@ -155,11 +181,28 @@
     }
 
     function parseMediaUrl(url) {
-      // YouTube
-      const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
-      if (ytMatch) return { type: 'youtube', id: ytMatch[1], url };
+      // YouTube playlist
+      const ytListMatch = url.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+      if (url.includes('youtube.com/playlist') && ytListMatch) {
+        return { type: 'youtube_playlist', id: ytListMatch[1], url };
+      }
 
-      // Spotify track
+      // YouTube single video (or video inside playlist)
+      const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
+      if (ytMatch) {
+        return {
+          type: ytListMatch ? 'youtube_video_with_list' : 'youtube',
+          id: ytMatch[1],
+          listId: ytListMatch ? ytListMatch[1] : null,
+          url
+        };
+      }
+
+      // Spotify playlist or album
+      const spListMatch = url.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album)\/([a-zA-Z0-9]+)/);
+      if (spListMatch) return { type: `spotify_${spListMatch[1]}`, id: spListMatch[2], url };
+
+      // Spotify single track
       const spMatch = url.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([a-zA-Z0-9]+)/);
       if (spMatch) return { type: 'spotify', id: spMatch[1], url };
 
@@ -168,62 +211,112 @@
 
     async function fetchTrackTitle(media) {
       try {
-        const oembed = media.type === 'youtube'
+        const oembed = media.type.startsWith('youtube')
           ? `https://www.youtube.com/oembed?url=${encodeURIComponent(media.url)}&format=json`
           : `https://open.spotify.com/oembed?url=${encodeURIComponent(media.url)}`;
         const res = await fetch(oembed);
         if (!res.ok) throw new Error('oEmbed lookup failed');
         const data = await res.json();
-        return data.title || 'Selected Track';
+        return data.title || 'Selected Track / Playlist';
       } catch {
-        return 'Selected Track';
+        return media.type.includes('playlist') ? 'Selected Playlist' : 'Selected Track';
       }
     }
 
     function renderEmbed(media) {
       const box = document.getElementById('embedContainer');
-      if (media.type === 'youtube') {
+      if (media.type === 'youtube_playlist') {
+        box.className = 'aspect-video bg-black';
+        box.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/videoseries?list=${media.id}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      } else if (media.type === 'youtube_video_with_list') {
+        box.className = 'aspect-video bg-black';
+        box.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${media.id}?list=${media.listId}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      } else if (media.type === 'youtube') {
         box.className = 'aspect-video bg-black';
         box.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${media.id}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      } else if (media.type === 'spotify_playlist') {
+        box.className = 'bg-black p-2';
+        box.innerHTML = `<iframe class="w-full h-[352px] rounded-xl" src="https://open.spotify.com/embed/playlist/${media.id}" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
+      } else if (media.type === 'spotify_album') {
+        box.className = 'bg-black p-2';
+        box.innerHTML = `<iframe class="w-full h-[352px] rounded-xl" src="https://open.spotify.com/embed/album/${media.id}" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
       } else {
         box.className = 'bg-black p-2';
         box.innerHTML = `<iframe class="w-full h-[152px] rounded-xl" src="https://open.spotify.com/embed/track/${media.id}" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
       }
     }
 
+    function switchTrack(delta) {
+      if (!mediaQueue.length) return;
+      currentTrackIdx = (currentTrackIdx + delta + mediaQueue.length) % mediaQueue.length;
+      renderEmbed(mediaQueue[currentTrackIdx]);
+      document.getElementById('trackCounter').textContent = `Track ${currentTrackIdx + 1} / ${mediaQueue.length}`;
+    }
+
     async function generateRoutine(isReroll = false) {
       const apiKey = document.getElementById('apiKeyInput').value.trim();
-      const url = document.getElementById('songUrlInput').value.trim();
+      const rawLines = document.getElementById('songUrlInput').value
+        .split('\n')
+        .map(s => s.trim())
+        .filter(Boolean);
       const style = document.getElementById('styleSelect').value;
+      const durationChoice = document.getElementById('durationSelect').value;
 
       if (!apiKey) return setStatus('Please enter and save your free Gemini API key first.', 'text-rose-400');
-      const media = parseMediaUrl(url);
-      if (!media) return setStatus('Please paste a valid YouTube or Spotify track link.', 'text-rose-400');
 
-      setStatus('Reading song info and choreographing...', 'text-yellow-300');
+      mediaQueue = rawLines.map(parseMediaUrl).filter(Boolean);
+      if (!mediaQueue.length) {
+        return setStatus('Please paste at least one valid YouTube or Spotify song/playlist link.', 'text-rose-400');
+      }
+
+      setStatus('Reading links and building your Zumba session...', 'text-yellow-300');
       document.getElementById('generateBtn').disabled = true;
 
-      const title = await fetchTrackTitle(media);
-      renderEmbed(media);
-      document.getElementById('songTitle').textContent = title;
+      currentTrackIdx = 0;
+      const titles = await Promise.all(mediaQueue.map(fetchTrackTitle));
+      renderEmbed(mediaQueue[0]);
+
+      const queueControls = document.getElementById('queueControls');
+      if (mediaQueue.length > 1) {
+        queueControls.classList.remove('hidden');
+        document.getElementById('trackCounter').textContent = `Track 1 / ${mediaQueue.length}`;
+      } else {
+        queueControls.classList.add('hidden');
+      }
+
+      const displayTitle = titles.length === 1 ? titles[0] : `${titles.length}-Track Custom Session`;
+      document.getElementById('songTitle').textContent = displayTitle;
+
+      const isLongSession = durationChoice !== 'auto';
+      const targetMinutes = isLongSession ? Number(durationChoice) : 3.5;
+      const targetSeconds = Math.round(targetMinutes * 60);
+      const intervalHint = isLongSession ? '60-to-90-second' : '30-to-40-second';
 
       const prompt = `You are a certified Zumba choreographer.
-Song: "${title}"
+Music / Playlist Source(s): ${titles.map((t, i) => `${i + 1}. "${t}"`).join(', ')}
 Requested Style: "${style}"
+Target Total Duration: ${targetMinutes} minutes (${targetSeconds} seconds)
 ${isReroll ? 'Generate a FRESH variation of moves different from standard defaults.' : ''}
 
-Estimate the song's BPM, mood, energy (1-5), and typical duration in seconds (around 210 if unknown).
-Create a complete Zumba routine broken into 30-to-40-second intervals covering the song from 0 seconds to the end.
+Estimate an overall average BPM, mood, and energy (1-5).
+Create a complete, continuous Zumba workout covering 0 seconds to ${targetSeconds} seconds, broken into ${intervalHint} blocks so the JSON stays concise and easy to follow.
+Structure the arc with:
+- Warm-Up (first ~10% of session)
+- Cardio Build / Grooves (~25%)
+- High-Energy Peaks & Dance Intervals (~45%)
+- Active Recovery (~10%)
+- Cool-Down & Stretch (final ~10%)
+
 Return ONLY valid JSON with this exact schema:
 {
-  "bpm": 120,
+  "bpm": 124,
   "mood": "Energetic",
   "energy": 4,
   "moves": [
     {
       "start_sec": 0,
-      "end_sec": 35,
-      "section": "Intro / Warm-Up",
+      "end_sec": 60,
+      "section": "Warm-Up",
       "move_name": "Step Touch + Shoulder Rolls",
       "cue": "Keep knees soft and warm up your shoulders on every beat.",
       "intensity": "Low",
@@ -252,9 +345,9 @@ Return ONLY valid JSON with this exact schema:
         const parsed = JSON.parse(rawText);
         routine = parsed.moves || [];
 
-        document.getElementById('bpmBadge').textContent = `${parsed.bpm || 120} BPM`;
+        document.getElementById('bpmBadge').textContent = `${parsed.bpm || 120} BPM avg`;
         document.getElementById('moodBadge').textContent = parsed.mood || style;
-        document.getElementById('energyBadge').textContent = `Energy ${parsed.energy || 3}/5`;
+        document.getElementById('energyBadge').textContent = `Energy ${parsed.energy || 4}/5`;
 
         const beatDuration = 60 / (parsed.bpm || 120);
         document.getElementById('beatDot').style.setProperty('--beat-duration', `${beatDuration.toFixed(2)}s`);
@@ -264,7 +357,7 @@ Return ONLY valid JSON with this exact schema:
         resetTimer();
         renderRoutineList();
         updateActiveMove();
-        setStatus('Routine ready! Hit play on the song and Start on the clock.', 'text-emerald-400');
+        setStatus(`Session ready (${targetMinutes} min)! Press play on the music and Start on the clock.`, 'text-emerald-400');
       } catch (err) {
         setStatus(`Error: ${err.message}`, 'text-rose-400');
       } finally {
