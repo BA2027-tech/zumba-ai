@@ -91,4 +91,245 @@
             <h2 id="songTitle" class="font-bold text-lg">Session</h2>
             <div class="flex gap-2 text-xs">
               <span id="bpmBadge" class="bg-pink-500/20 text-pink-300 px-2.5 py-1 rounded-full">-- BPM</span>
-              <span id="moodBadge" class="bg
+              <span id="moodBadge" class="bg-orange-500/20 text-orange-300 px-2.5 py-1 rounded-full">Mood</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-slate-400">Workout Clock</div>
+            <div id="clockDisplay" class="text-3xl font-mono font-bold">00:00</div>
+          </div>
+          <div class="flex gap-2">
+            <button id="playTimerBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-xl text-sm font-semibold">Start</button>
+            <button id="resetTimerBtn" type="button" class="bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl text-sm">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 space-y-4">
+        <div class="bg-slate-900 border border-pink-500/40 rounded-2xl p-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 flex flex-col items-center justify-center h-48">
+              <div id="dancerStage" class="anim-bounce paused text-6xl select-none">🕺</div>
+              <div id="animLabel" class="text-xs uppercase tracking-widest text-pink-300 mt-2">BOUNCE</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 flex flex-col items-center justify-center h-48 space-y-3">
+              <div class="text-xs uppercase text-slate-400">Beat Count</div>
+              <div class="flex gap-2">
+                <span id="beat-1" class="w-10 h-10 rounded-full border border-slate-700 flex items-center justify-center font-bold">1</span>
+                <span id="beat-2" class="w-10 h-10 rounded-full border border-slate-700 flex items-center justify-center font-bold">2</span>
+                <span id="beat-3" class="w-10 h-10 rounded-full border border-slate-700 flex items-center justify-center font-bold">3</span>
+                <span id="beat-4" class="w-10 h-10 rounded-full border border-slate-700 flex items-center justify-center font-bold">4</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-1">
+            <div id="currentSection" class="text-xs uppercase text-pink-400 font-bold">Ready</div>
+            <h3 id="currentMoveName" class="text-xl font-bold">Hit Start when the music begins</h3>
+            <p id="currentCue" class="text-sm text-slate-300">Tap Start to sync the beat and movement guide.</p>
+          </div>
+        </div>
+
+        <div id="routineList" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 max-h-72 overflow-y-auto"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let memoryKey = '';
+    let routine = [];
+    let currentBpm = 120;
+    let elapsedSec = 0;
+    let isRunning = false;
+    let timerId = null;
+    let beatId = null;
+    let beatNum = 0;
+
+    window.addEventListener('error', (e) => {
+      const box = document.getElementById('fatalErrorBox');
+      box.classList.remove('hidden');
+      box.textContent = 'Page error: ' + (e.message || 'Unknown error');
+    });
+
+    function readKey() {
+      try { return localStorage.getItem('zumba_gemini_key') || memoryKey; }
+      catch { return memoryKey; }
+    }
+
+    function writeKey(val) {
+      memoryKey = val;
+      try {
+        localStorage.setItem('zumba_gemini_key', val);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function setStatus(msg, cls = 'text-slate-400') {
+      const el = document.getElementById('statusText');
+      el.className = 'text-xs ' + cls;
+      el.textContent = msg;
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (!key) return setStatus('Paste your Gemini API key first.', 'text-rose-400');
+      const persisted = writeKey(key);
+      setStatus(
+        persisted ? 'API key saved in this browser.' : 'Saved for this tab (browser blocked localStorage).',
+        'text-emerald-400'
+      );
+    }
+
+    function parseMedia(url) {
+      const spList = url.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album)\/([a-zA-Z0-9]+)/);
+      if (spList) return { type: 'sp_' + spList[1], id: spList[2], url };
+      const spTrack = url.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([a-zA-Z0-9]+)/);
+      if (spTrack) return { type: 'sp_track', id: spTrack[1], url };
+      const ytList = url.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+      if (url.includes('youtube.com/playlist') && ytList) return { type: 'yt_list', id: ytList[1], url };
+      const ytVid = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
+      if (ytVid) return { type: 'yt_vid', id: ytVid[1], url };
+      return null;
+    }
+
+    function renderEmbed(m) {
+      const box = document.getElementById('embedContainer');
+      if (m.type === 'sp_playlist' || m.type === 'sp_album') {
+        const kind = m.type === 'sp_playlist' ? 'playlist' : 'album';
+        box.innerHTML = `<iframe class="w-full h-[352px]" src="https://open.spotify.com/embed/${kind}/${m.id}" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
+      } else if (m.type === 'sp_track') {
+        box.innerHTML = `<iframe class="w-full h-[152px]" src="https://open.spotify.com/embed/track/${m.id}" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
+      } else if (m.type === 'yt_list') {
+        box.innerHTML = `<iframe class="w-full aspect-video" src="https://www.youtube.com/embed/videoseries?list=${m.id}" frameborder="0" allowfullscreen></iframe>`;
+      } else {
+        box.innerHTML = `<iframe class="w-full aspect-video" src="https://www.youtube.com/embed/${m.id}" frameborder="0" allowfullscreen></iframe>`;
+      }
+    }
+
+    function fmt(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(Math.floor(sec % 60)).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function highlightBeat(n) {
+      for (let i = 1; i <= 4; i++) {
+        const el = document.getElementById('beat-' + i);
+        el.className = i === n
+          ? 'w-10 h-10 rounded-full bg-pink-500 text-white flex items-center justify-center font-bold scale-110 transition'
+          : 'w-10 h-10 rounded-full border border-slate-700 text-slate-500 flex items-center justify-center font-bold transition';
+      }
+    }
+
+    function updateMove() {
+      if (!routine.length) return;
+      const idx = routine.findIndex(m => elapsedSec >= m.start_sec && elapsedSec < m.end_sec);
+      const curr = routine[idx === -1 ? routine.length - 1 : idx];
+      document.getElementById('currentSection').textContent = curr.section || 'Move';
+      document.getElementById('currentMoveName').textContent = curr.move_name || 'Groove';
+      document.getElementById('currentCue').textContent = curr.cue || '';
+      const allowed = ['bounce', 'step_touch', 'grapevine', 'squat', 'twist', 'arms_up', 'stretch'];
+      const anim = allowed.includes(curr.animation) ? curr.animation : 'bounce';
+      document.getElementById('dancerStage').className = `anim-${anim}${isRunning ? '' : ' paused'} text-6xl select-none`;
+      document.getElementById('animLabel').textContent = anim.replace('_', ' ');
+    }
+
+    async function generateSession() {
+      const apiKey = (document.getElementById('apiKeyInput').value.trim() || readKey());
+      const lines = document.getElementById('songUrlInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const media = lines.map(parseMedia).find(Boolean);
+      if (!apiKey) return setStatus('Enter your Gemini API key and click Save.', 'text-rose-400');
+      if (!media) return setStatus('Paste a valid Spotify or YouTube link.', 'text-rose-400');
+
+      const style = document.getElementById('styleSelect').value;
+      const durChoice = document.getElementById('durationSelect').value;
+      const mins = durChoice === 'auto' ? 3.5 : Number(durChoice);
+      const totalSec = Math.round(mins * 60);
+
+      setStatus('Generating session...', 'text-yellow-300');
+      renderEmbed(media);
+      document.getElementById('songTitle').textContent = media.url;
+
+      const prompt = `You are a Zumba choreographer. Style: "${style}". Total duration: ${totalSec} seconds.
+Return ONLY valid JSON:
+{"bpm":124,"mood":"${style}","moves":[{"start_sec":0,"end_sec":60,"section":"Warm-Up","move_name":"Step Touch","cue":"Keep knees soft.","animation":"step_touch"}]}`;
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          }
+        );
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!raw) throw new Error(data?.error?.message || 'No response from Gemini.');
+        const parsed = JSON.parse(raw);
+        routine = parsed.moves || [];
+        currentBpm = Number(parsed.bpm) || 120;
+        document.documentElement.style.setProperty('--beat', (60 / currentBpm).toFixed(2) + 's');
+        document.getElementById('bpmBadge').textContent = `${currentBpm} BPM`;
+        document.getElementById('moodBadge').textContent = parsed.mood || style;
+        document.getElementById('routineList').innerHTML = routine.map(m =>
+          `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+            <span class="text-slate-400">${fmt(m.start_sec)} - ${fmt(m.end_sec)}</span> • <b>${m.move_name}</b>
+          </div>`
+        ).join('');
+        document.getElementById('workspace').classList.remove('hidden');
+        resetTimer();
+        setStatus('Ready! Play the music and tap Start.', 'text-emerald-400');
+      } catch (err) {
+        setStatus('Error: ' + err.message, 'text-rose-400');
+      }
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('playTimerBtn');
+      if (isRunning) {
+        clearInterval(timerId); clearInterval(beatId); isRunning = false;
+        btn.textContent = 'Start';
+        updateMove();
+      } else {
+        isRunning = true;
+        btn.textContent = 'Pause';
+        updateMove();
+        timerId = setInterval(() => {
+          elapsedSec += 1;
+          document.getElementById('clockDisplay').textContent = fmt(elapsedSec);
+          updateMove();
+        }, 1000);
+        beatId = setInterval(() => {
+          beatNum = (beatNum % 4) + 1;
+          highlightBeat(beatNum);
+        }, Math.max(250, Math.round((60 / currentBpm) * 1000)));
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerId); clearInterval(beatId); isRunning = false; elapsedSec = 0; beatNum = 0;
+      document.getElementById('clockDisplay').textContent = '00:00';
+      document.getElementById('playTimerBtn').textContent = 'Start';
+      highlightBeat(0);
+      updateMove();
+    }
+
+    document.getElementById('saveKeyBtn').addEventListener('click', saveApiKey);
+    document.getElementById('generateBtn').addEventListener('click', generateSession);
+    document.getElementById('playTimerBtn').addEventListener('click', toggleTimer);
+    document.getElementById('resetTimerBtn').addEventListener('click', resetTimer);
+
+    const existing = readKey();
+    if (existing) document.getElementById('apiKeyInput').value = existing;
+  </script>
+</body>
+</html>
